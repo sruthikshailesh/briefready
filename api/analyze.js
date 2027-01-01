@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.end(JSON.stringify(data));
   };
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  const apiKey = (process.env.ADAPTION_API_KEY || process.env.DEEPSEEK_API_KEY)?.trim();
   if (req.method === 'GET') return reply(200, { available: Boolean(apiKey) });
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
@@ -58,25 +58,22 @@ export default async function handler(req, res) {
     return reply(400, { error: `Send between 1 and ${LIMIT} characters.` });
   }
 
-  const model = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-flash';
-  if (!['deepseek-flash', 'deepseek-v4-pro'].includes(model)) {
+  const model = process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4.1-flash-1017';
+  if (!['deepseek-v4.1-flash-1017'].includes(model)) {
     return reply(503, { error: 'Invalid DeepSeek model configuration.' });
   }
   const signal = AbortSignal.timeout(11000);
   let response;
   try {
-    response = await fetch('https://api.deepseek.com/chat/completions', {
+    response = await fetch('https://api.prod.adaptionlabs.ai/api/v1/responses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
-        messages: [
-          { role: 'system', content: instructions },
-          { role: 'user', content: mask(message) }
-        ],
-        response_format: { type: 'json_object' },
-        thinking: { type: 'disabled' },
-        max_tokens: 2048
+        instructions,
+        input: mask(message),
+        max_output_tokens: 4096,
+        store: false
       }),
       signal
     });
@@ -90,7 +87,7 @@ export default async function handler(req, res) {
   }
   try {
     const data = await response.json();
-    const text = data.choices?.[0]?.message?.content;
+    const text = (data.output ?? []).filter(item => item.type === 'message').flatMap(item => item.content ?? []).filter(part => part.type === 'output_text').map(part => part.text).join('');
     const result = typeof text === 'string' && text.trim() ? JSON.parse(text) : null;
     if (Array.isArray(result?.items)) return reply(200, { items: result.items.slice(0, 20) });
   } catch {
