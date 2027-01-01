@@ -62,8 +62,10 @@ export default async function handler(req, res) {
   if (!['deepseek-flash', 'deepseek-v4-pro'].includes(model)) {
     return reply(503, { error: 'Invalid DeepSeek model configuration.' });
   }
+  const signal = AbortSignal.timeout(11000);
+  let response;
   try {
-    const response = await fetch('https://api.deepseek.com/chat/completions', {
+    response = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -76,15 +78,25 @@ export default async function handler(req, res) {
         thinking: { type: 'disabled' },
         max_tokens: 2048
       }),
-      signal: AbortSignal.timeout(11000)
+      signal
     });
-    if (!response.ok) return reply(502, { error: 'DeepSeek is unavailable.' });
-    const data = await response.json();
-    const text = data.choices?.[0]?.message?.content;
-    const result = JSON.parse(text);
-    if (!Array.isArray(result.items)) return reply(502, { error: 'DeepSeek returned an invalid result.' });
-    return reply(200, { items: result.items.slice(0, 20) });
   } catch {
+    console.error(signal.aborted ? 'DeepSeek request timed out' : 'DeepSeek connection failed');
     return reply(502, { error: 'DeepSeek is unavailable.' });
   }
+  if (!response.ok) {
+    console.error(`DeepSeek returned HTTP ${response.status} for ${model}`);
+    return reply(502, { error: 'DeepSeek is unavailable.' });
+  }
+  try {
+    const data = await response.json();
+    const text = data.choices?.[0]?.message?.content;
+    const result = typeof text === 'string' && text.trim() ? JSON.parse(text) : null;
+    if (Array.isArray(result?.items)) return reply(200, { items: result.items.slice(0, 20) });
+  } catch {
+    console.error(signal.aborted ? 'DeepSeek response timed out' : 'DeepSeek response could not be decoded');
+    return reply(502, { error: 'DeepSeek returned an invalid result.' });
+  }
+  console.error('DeepSeek response did not contain an items array');
+  return reply(502, { error: 'DeepSeek returned an invalid result.' });
 }
