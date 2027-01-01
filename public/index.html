@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102526">
+<meta name="description" content="Turn a messy client message into a scope you can trace and share.">
+<title>BriefReady — From message to scope</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="frame mast-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">[<i>✓</i>]</span>BriefReady</a>
+    <span class="mode" id="mode"><span class="lamp"></span><span id="mode-text">On-device mode</span></span>
+  </div>
+</header>
+<main class="frame">
+  <section class="intro" aria-labelledby="title">
+    <p class="kicker">Client brief workspace</p>
+    <h1 id="title">From message <em>to scope.</em></h1>
+    <p>Review what the client actually said, spot what’s missing, and share a brief you can stand behind.</p>
+  </section>
+  <div class="workspace">
+    <section class="sheet source" aria-labelledby="source-title">
+      <div class="sheet-heading"><div><p class="step">01 / Source</p><h2 id="source-title">Client message</h2></div><button type="button" class="plain" id="clear">Clear</button></div>
+      <div class="sheet-body">
+        <label for="message" class="sr">Original client message</label>
+        <textarea id="message" placeholder="Paste a client email or chat here…" maxlength="6000" spellcheck="false"></textarea>
+        <div class="source-preview" id="source-preview" hidden>
+          <button class="small" id="back-to-review" type="button">Back to review</button>
+          <div class="original" id="original" tabindex="-1" aria-label="Original message with evidence highlighted"></div>
+        </div>
+        <div class="below-input"><span id="count">0 / 6,000</span><span>For chat logs, label client lines <code>Client:</code></span></div>
+        <div class="samples"><span>Try an example</span><div id="samples"></div></div>
+        <div class="cloud-opt" id="cloud-opt" hidden><label><input type="checkbox" id="cloud"> Use DeepSeek for this message</label><p>DeepSeek receives the message with common email and phone patterns masked. Remove other private details before sending.</p></div>
+        <div class="main-action"><button class="primary" id="analyze" type="button">Analyze message <span aria-hidden="true">→</span></button></div>
+      </div>
+    </section>
+    <section class="sheet review" aria-labelledby="review-title">
+      <div class="sheet-heading"><div><p class="step">02 / Review</p><h2 id="review-title">Scope review</h2></div><span class="review-count" id="review-count" hidden></span></div>
+      <div class="sheet-body" id="review-body">
+        <div id="empty" class="empty">
+          <div class="evidence-illustration" aria-hidden="true"><span>[</span><div><i></i><i></i><i></i></div><span>]</span></div>
+          <h3>Every item has a source.</h3>
+          <p>Analyze a message to review proposed scope and jump straight to the client’s words.</p>
+          <button type="button" id="demo" class="small">Open bakery example</button>
+        </div>
+        <div id="results" hidden>
+          <h3>Source-backed items</h3>
+          <p class="hint">Accept, edit, or reject each item before sharing.</p>
+          <div id="items"></div>
+          <h3 class="questions-heading">Questions to clarify</h3>
+          <ol id="questions"></ol>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section id="exports" class="sheet exports" aria-labelledby="export-title" hidden>
+    <div class="sheet-heading"><div><p class="step">03 / Share</p><h2 id="export-title">Your handoff</h2></div><button type="button" id="copy" class="primary">Copy brief</button></div>
+    <div class="sheet-body">
+      <div class="export-choices" role="group" aria-label="Handoff format">
+        <button type="button" data-view="brief" aria-pressed="true">Brief</button>
+        <button type="button" data-view="checklist" aria-pressed="false">Checklist</button>
+        <button type="button" data-view="questions" aria-pressed="false">Questions</button>
+      </div>
+      <label class="sr" for="output" id="output-label">Editable brief</label>
+      <textarea id="output" spellcheck="false" rows="8"></textarea>
+    </div>
+  </section>
+  <p role="status" id="status" class="status"></p>
+  <footer>BriefReady <span>•</span> Your message stays in this tab in on-device mode.</footer>
+</main>
+</body>
+</html>
